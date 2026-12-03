@@ -95,8 +95,9 @@ stripping accepts.
 
 Its one runtime dependency, `smol-toml`, is committed under `node_modules/`,
 since the runner runs the action straight from the checkout. CI fails when the
-committed copy differs from what `package-lock.json` installs, so a dependency
-update commits `node_modules/` along with the lockfile.
+committed copy differs from what `package-lock.json` installs. On a pull
+request from this repository, the `Tidy` workflow re-installs it and pushes the
+result as `chore: tidy`, so a Dependabot update brings `node_modules/` along.
 
 ```sh
 mise install       # Node 24, the runtime the action runs on

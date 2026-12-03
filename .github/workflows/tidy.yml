@@ -1,0 +1,106 @@
+name: Tidy
+
+on:
+  pull_request:
+    branches: [main]
+
+concurrency:
+  group: tidy-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+jobs:
+  # Re-installs the committed node_modules from package-lock.json and pushes
+  # the result as `chore: tidy`, so a lockfile-only change (a Dependabot update
+  # above all) brings the runtime copy along. A Dependabot run reads the
+  # Dependabot secrets, so GH_APP_ID and GH_APP_PRIVATE_KEY must exist there too.
+  tidy:
+    name: Tidy
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          ref: ${{ github.head_ref }}
+          # The push uses a GitHub App token; don't keep the default credentials.
+          persist-credentials: false
+
+      # Tidy's own commit needs no second pass, and tagpr replays every other
+      # commit onto the branch it recreates, so a push there would not stay.
+      - name: Precheck
+        id: precheck
+        env:
+          HEAD_REF: ${{ github.head_ref }}
+        run: |
+          msg=$(git log -1 --pretty=%s)
+          email=$(git log -1 --pretty=%ae)
+          if [ "$msg" = "chore: tidy" ] && [[ "$email" == *"[bot]"* ]]; then
+            echo "should-run=false" >> "$GITHUB_OUTPUT"
+          elif [[ "$HEAD_REF" == tagpr-from-* ]]; then
+            echo "should-run=false" >> "$GITHUB_OUTPUT"
+          else
+            echo "should-run=true" >> "$GITHUB_OUTPUT"
+          fi
+
+      - uses: jdx/mise-action@v5.5.0
+        if: steps.precheck.outputs.should-run == 'true'
+
+      - name: Install node_modules from the lockfile
+        if: steps.precheck.outputs.should-run == 'true'
+        run: npm ci
+
+      - name: Detect changes
+        id: changes
+        if: steps.precheck.outputs.should-run == 'true'
+        run: |
+          git add -A
+          if git diff --cached --quiet; then
+            echo "changed=false" >> "$GITHUB_OUTPUT"
+          else
+            echo "changed=true" >> "$GITHUB_OUTPUT"
+            git diff --cached --stat
+          fi
+
+      - name: Determine push capability
+        id: cap
+        if: steps.changes.outputs.changed == 'true'
+        run: |
+          if [ "${{ github.event.pull_request.head.repo.full_name }}" = "${{ github.repository }}" ]; then
+            echo "can-push=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "can-push=false" >> "$GITHUB_OUTPUT"
+          fi
+
+      - name: Generate GitHub App token
+        id: app-token
+        if: steps.cap.outputs.can-push == 'true'
+        uses: actions/create-github-app-token@v3
+        with:
+          client-id: "${{ secrets.GH_APP_ID }}"
+          private-key: "${{ secrets.GH_APP_PRIVATE_KEY }}"
+          permission-contents: write
+
+      # The push retriggers CI and this workflow, which then short-circuits.
+      - name: Commit and push (internal PR only)
+        if: steps.cap.outputs.can-push == 'true'
+        env:
+          GH_TOKEN: "${{ steps.app-token.outputs.token }}"
+          APP_SLUG: "${{ steps.app-token.outputs.app-slug }}"
+          # Via the environment, never inline: a branch name is attacker-chosen
+          # text and may hold `$(...)`, backticks, or a quote.
+          HEAD_REF: "${{ github.head_ref }}"
+        run: |
+          user_id=$(gh api "/users/${APP_SLUG}[bot]" --jq .id)
+          git config user.name "${APP_SLUG}[bot]"
+          git config user.email "${user_id}+${APP_SLUG}[bot]@users.noreply.github.com"
+          git commit -m "chore: tidy"
+          git remote set-url origin "https://x-access-token:${GH_TOKEN}@github.com/${{ github.repository }}.git"
+          git push origin "HEAD:${HEAD_REF}"
+
+      - name: Fail a fork PR that needs tidying
+        if: steps.cap.outputs.can-push == 'false'
+        run: |
+          echo "::error::node_modules differs from package-lock.json. Run 'npm ci' and commit node_modules/."
+          exit 1
