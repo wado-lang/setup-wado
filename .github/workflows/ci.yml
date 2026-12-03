@@ -16,6 +16,11 @@ jobs:
       - uses: actions/checkout@v7
       - uses: jdx/mise-action@v5.5.0
       - run: npm ci
+      # The runner runs the committed node_modules, so it must be what the lockfile installs.
+      - name: Committed node_modules matches package-lock.json
+        run: |
+          git diff --exit-code -- node_modules
+          test -z "$(git status --porcelain -- node_modules)"
       - run: npm run typecheck
       - run: npm test
 

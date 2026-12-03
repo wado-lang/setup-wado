@@ -82,8 +82,13 @@ cache directory with `actions/cache`:
 ## Development
 
 The action is TypeScript that the runner's Node 24 runs directly, without a
-build step or runtime dependencies. `erasableSyntaxOnly` keeps the source to
-what Node's type stripping accepts.
+build step. `erasableSyntaxOnly` keeps the source to what Node's type
+stripping accepts.
+
+Its one runtime dependency, `smol-toml`, is committed under `node_modules/`,
+since the runner runs the action straight from the checkout. CI fails when the
+committed copy differs from what `package-lock.json` installs, so a dependency
+update commits `node_modules/` along with the lockfile.
 
 ```sh
 mise install       # Node 24, the runtime the action runs on
