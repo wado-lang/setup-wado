@@ -1,0 +1,68 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v7
+      - uses: jdx/mise-action@v5.5.0
+      - run: npm ci
+      - run: npm run typecheck
+      - run: npm test
+
+  # Runs the action from this checkout on every platform wado publishes for.
+  e2e:
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, ubuntu-24.04-arm, macos-latest, windows-latest, windows-11-arm]
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v7
+
+      - id: latest
+        uses: ./
+
+      - name: The latest wado is on PATH
+        shell: bash
+        env:
+          VERSION: ${{ steps.latest.outputs.wado-version }}
+          WADO_PATH: ${{ steps.latest.outputs.wado-path }}
+        run: |
+          test "$(wado --version)" = "wado $VERSION"
+          test "$("$WADO_PATH" --version)" = "wado $VERSION"
+
+      - name: Write a manifest requiring the oldest installable version
+        shell: bash
+        run: printf '[workspace.package]\nwado-version = "=0.0.14"\n' > "$RUNNER_TEMP/wado-workspace.toml"
+
+      - id: file
+        uses: ./
+        with:
+          wado-version-file: ${{ runner.temp }}/wado-workspace.toml
+
+      - name: The manifest's version replaces the latest on PATH
+        shell: bash
+        run: |
+          test "${{ steps.file.outputs.wado-version }}" = 0.0.14
+          test "$(wado --version)" = "wado 0.0.14"
+
+      - id: unverifiable
+        uses: ./
+        continue-on-error: true
+        with:
+          wado-version: "=0.0.13"
+
+      - name: A release without provenance is refused
+        if: steps.unverifiable.outcome != 'failure'
+        run: exit 1

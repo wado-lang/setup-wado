@@ -1,0 +1,36 @@
+name: Setup Wado
+description: Install the Wado compiler toolchain, verified by its SHA-256 digest and build provenance attestation.
+author: wado-lang
+branding:
+  icon: download
+  color: blue
+
+inputs:
+  wado-version:
+    description: >-
+      `latest`, or a version requirement in the syntax of `wado.toml`'s
+      `wado-version` (`>=0.0.40`, `^0.1`, `=0.0.43`). The newest release that
+      satisfies it is installed. Defaults to `latest` when `wado-version-file`
+      is not given either.
+    required: false
+  wado-version-file:
+    description: >-
+      A `wado.toml` or `wado-workspace.toml` whose `wado-version` gives the
+      requirement. Excludes `wado-version`.
+    required: false
+  github-token:
+    description: >-
+      The token for the GitHub API calls that resolve the release and verify
+      its attestation.
+    required: false
+    default: ${{ github.token }}
+
+outputs:
+  wado-version:
+    description: The installed version, such as `0.0.43`.
+  wado-path:
+    description: The absolute path of the installed `wado` executable.
+
+runs:
+  using: node24
+  main: src/main.mts
