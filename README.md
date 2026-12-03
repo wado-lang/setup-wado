@@ -7,11 +7,19 @@ it runs. There is no way to skip the verification.
 ```yaml
 steps:
   - uses: actions/checkout@v7
-  - uses: wado-lang/setup-wado@v1
+  - uses: wado-lang/setup-wado@vX.Y.Z # the latest of https://github.com/wado-lang/setup-wado/releases
     with:
       wado-version-file: wado.toml
   - run: wado test
 ```
+
+## Versions
+
+Pin an exact release tag, or a commit SHA. Releases are immutable, so a tag
+always names the commit it was published with. There is no moving major tag
+such as `v1`: a moving tag is one that can change what runs in your job
+without a change in your repository. Dependabot's `github-actions` ecosystem
+proposes each new release as a pull request.
 
 ## Inputs
 
@@ -71,7 +79,7 @@ The action downloads and verifies the toolchain on every run. To keep what
 cache directory with `actions/cache`:
 
 ```yaml
-- uses: wado-lang/setup-wado@v1
+- uses: wado-lang/setup-wado@vX.Y.Z # the latest of https://github.com/wado-lang/setup-wado/releases
   id: wado
 - uses: actions/cache@v6
   with:
@@ -99,6 +107,10 @@ npm test
 
 `src/semver.mts` is tested against Rust's `semver` crate, run as an oracle in
 `tools/semver-oracle/`.
+
+[tagpr](https://github.com/Songmu/tagpr) keeps a release pull request open on
+`main`. Merging it tags the next version and publishes its release. `.tagpr`
+holds the settings.
 
 ## License
 

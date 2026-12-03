@@ -1,0 +1,40 @@
+name: tagpr
+
+on:
+  push:
+    branches: [main]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: tagpr
+  # tagpr pushes the tag before it publishes the release; cancelled between
+  # the two, a run would leave a tag with no release and no later run to make one.
+  cancel-in-progress: false
+
+jobs:
+  tagpr:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      # A GitHub App token, not GITHUB_TOKEN, so that CI runs on the release PR
+      # without approval.
+      - name: Generate GitHub App token
+        id: app-token
+        uses: actions/create-github-app-token@v3
+        with:
+          client-id: "${{ secrets.GH_APP_ID }}"
+          private-key: "${{ secrets.GH_APP_PRIVATE_KEY }}"
+          permission-contents: write
+          permission-pull-requests: write
+
+      - uses: actions/checkout@v7
+        with:
+          # tagpr needs the full history to compute the changelog.
+          fetch-depth: 0
+          persist-credentials: false
+
+      - uses: Songmu/tagpr@v1.22.0
+        env:
+          GITHUB_TOKEN: "${{ steps.app-token.outputs.token }}"

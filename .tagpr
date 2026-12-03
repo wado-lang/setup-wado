@@ -1,0 +1,17 @@
+# tagpr config — see https://github.com/Songmu/tagpr
+#
+#   1. tagpr.yml runs on every push to main and keeps a "Release v<next>" PR
+#      open, with CHANGELOG.md updated from the PRs merged since the last tag.
+#   2. Merging that PR makes tagpr push tag v<next> and publish its Release.
+#
+# The release carries no assets, so tagpr publishes it at once: the repository
+# has immutable releases enabled, which then fixes the tag for good.
+#
+# Default bump is patch; label the release PR tagpr:minor or tagpr:major.
+
+[tagpr]
+	vPrefix = true
+	releaseBranch = main
+	# A consumer pins the tag, so no file holds the version.
+	versionFile = -
+	release = true
