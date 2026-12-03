@@ -23,6 +23,8 @@ jobs:
     steps:
       - uses: actions/checkout@v7
         with:
+          # The head's own repository: a fork's branch is not in this one.
+          repository: ${{ github.event.pull_request.head.repo.full_name }}
           ref: ${{ github.head_ref }}
           # The push uses a GitHub App token; don't keep the default credentials.
           persist-credentials: false
@@ -49,13 +51,15 @@ jobs:
 
       - name: Install node_modules from the lockfile
         if: steps.precheck.outputs.should-run == 'true'
-        run: npm ci
+        # No install scripts: a script could rewrite any file, and what changes
+        # here is pushed under the App's name.
+        run: npm ci --ignore-scripts
 
       - name: Detect changes
         id: changes
         if: steps.precheck.outputs.should-run == 'true'
         run: |
-          git add -A
+          git add -- node_modules
           if git diff --cached --quiet; then
             echo "changed=false" >> "$GITHUB_OUTPUT"
           else
@@ -102,5 +106,5 @@ jobs:
       - name: Fail a fork PR that needs tidying
         if: steps.cap.outputs.can-push == 'false'
         run: |
-          echo "::error::node_modules differs from package-lock.json. Run 'npm ci' and commit node_modules/."
+          echo "::error::node_modules differs from package-lock.json. Run 'npm ci --ignore-scripts' and commit node_modules/."
           exit 1

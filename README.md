@@ -101,7 +101,7 @@ result as `chore: tidy`, so a Dependabot update brings `node_modules/` along.
 
 ```sh
 mise install       # Node 24, the runtime the action runs on
-npm ci
+npm ci --ignore-scripts
 npm run typecheck
 npm test
 ```
