@@ -1,1 +1,3 @@
-node_modules/
+# Only the runtime dependency is committed: the runner runs the action from the checkout.
+/node_modules/*
+!/node_modules/smol-toml/
