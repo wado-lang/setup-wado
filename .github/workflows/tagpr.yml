@@ -9,7 +9,9 @@ permissions:
 
 concurrency:
   group: tagpr
-  cancel-in-progress: true
+  # tagpr pushes the tag before it publishes the release; cancelled between
+  # the two, a run would leave a tag with no release and no later run to make one.
+  cancel-in-progress: false
 
 jobs:
   tagpr:

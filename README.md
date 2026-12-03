@@ -7,7 +7,7 @@ it runs. There is no way to skip the verification.
 ```yaml
 steps:
   - uses: actions/checkout@v7
-  - uses: wado-lang/setup-wado@vX.Y.Z # the latest release
+  - uses: wado-lang/setup-wado@vX.Y.Z # the latest of https://github.com/wado-lang/setup-wado/releases
     with:
       wado-version-file: wado.toml
   - run: wado test
@@ -79,7 +79,7 @@ The action downloads and verifies the toolchain on every run. To keep what
 cache directory with `actions/cache`:
 
 ```yaml
-- uses: wado-lang/setup-wado@vX.Y.Z
+- uses: wado-lang/setup-wado@vX.Y.Z # the latest of https://github.com/wado-lang/setup-wado/releases
   id: wado
 - uses: actions/cache@v6
   with:
