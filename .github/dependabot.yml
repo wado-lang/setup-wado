@@ -8,3 +8,7 @@ updates:
     directory: /
     schedule:
       interval: weekly
+    ignore:
+      # The action runs on the runner's node24, so its types stay at 24.
+      - dependency-name: "@types/node"
+        update-types: ["version-update:semver-major"]
