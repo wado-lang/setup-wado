@@ -46,7 +46,7 @@ jobs:
             echo "should-run=true" >> "$GITHUB_OUTPUT"
           fi
 
-      - uses: jdx/mise-action@v5.5.0
+      - uses: jdx/mise-action@v5.6.1
         if: steps.precheck.outputs.should-run == 'true'
 
       - name: Install node_modules from the lockfile
