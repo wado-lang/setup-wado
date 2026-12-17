@@ -14,7 +14,7 @@ jobs:
     timeout-minutes: 10
     steps:
       - uses: actions/checkout@v7
-      - uses: jdx/mise-action@v5.5.0
+      - uses: jdx/mise-action@v5.6.1
       - run: npm ci --ignore-scripts
       # The runner runs the committed node_modules, so it must be what the lockfile installs.
       - name: Committed node_modules matches package-lock.json
