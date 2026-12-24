@@ -35,6 +35,6 @@ jobs:
           fetch-depth: 0
           persist-credentials: false
 
-      - uses: Songmu/tagpr@v1.22.0
+      - uses: Songmu/tagpr@v1.22.1
         env:
           GITHUB_TOKEN: "${{ steps.app-token.outputs.token }}"
